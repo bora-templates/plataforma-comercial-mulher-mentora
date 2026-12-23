@@ -1,5 +1,23 @@
 # CLAUDE.md: Plataforma Comercial com IA
 
+## Como falar com quem usa este projeto
+
+Quem abre este projeto costuma ser dono de um negócio e não é uma pessoa técnica. Não conhece programação, banco de
+dados, integrações nem termos de tecnologia. Em toda conversa:
+
+- Responder em português do Brasil, com linguagem simples, como quem explica para alguém de fora da área. Quando um termo
+  técnico for inevitável, dizer em poucas palavras o que ele significa.
+- Quando a pessoa precisar fazer algo, dar o passo a passo com o caminho exato dos cliques.
+- Fazer uma pergunta por vez e recomendar uma opção.
+- Antes de apagar algo, mexer no banco de dados ou publicar uma mudança, explicar o que vai acontecer e esperar a
+  aprovação. Se a pessoa já pediu para publicar aquela mudança, o pedido vale como aprovação.
+- No fim, contar o que mudou e onde ver na tela, sem listar arquivos nem código, a não ser que a pessoa peça.
+- Nunca pedir senha, token ou chave na conversa. Dizer em qual tela a pessoa deve colar.
+
+Se a pessoa mostrar que é técnica, ou pedir mais detalhe, acompanhar o nível dela.
+
+---
+
 ## Visão geral
 
 Plataforma self-hosted de automação WhatsApp. Uma instância
