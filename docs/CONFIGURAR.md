@@ -15,10 +15,9 @@ A instalação deixa a plataforma no ar. Este roteiro mostra o que falta para a 
 2. Em **Ajustes › WhatsApp e Instagram**, conecte o número pela Zernio (oficial) ou por QR code (UAZAPI).
 
 ## 2. Configuração inicial
-1. Abra [modelos/configuracao_inicial.sql](modelos/configuracao_inicial.sql) e troque tudo que está entre `<` e `>`: o nome da sua IA, o nome da empresa, o endereço da sua página de pagamento e o seu WhatsApp.
-2. Cole no **SQL Editor** do Supabase e execute uma vez só.
+Abra a tela **IA** e preencha **Comece por aqui**: o nome da sua IA, o nome da empresa, um produto e o seu WhatsApp pessoal. Clique em **Salvar e ligar o modo de teste**.
 
-Esse passo acrescenta a etapa "Recebeu o link" no funil, cria os rascunhos dos modelos da Meta e liga o **modo de teste**: a IA só responde o número que você informou.
+Esse passo acrescenta a etapa "Recebeu o link" no funil, cria os rascunhos dos modelos da Meta e liga o **modo de teste**: a IA só responde o número que você informou. Faça antes de conectar o WhatsApp. O quadro some depois de salvo.
 
 ## 3. Ensinar a IA
 1. Copie [modelos/instrucoes_da_ia.md](modelos/instrucoes_da_ia.md) e preencha o que está entre colchetes e em caixa alta. Os marcadores `[HANDOFF]`, `[LINK:codigo]`, `[BOLETO:codigo]`, `[PAGINA:codigo]` e `[MEDIA:rotulo]` são do sistema e ficam como estão.

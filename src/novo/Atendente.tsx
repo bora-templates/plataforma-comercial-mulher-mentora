@@ -8,6 +8,7 @@ import { useAppUser } from '@/app/providers/AppUserProvider';
 import { getSupabase } from '@/lib/supabase';
 import { BRAND } from '@/config/brand';
 import { IA_NOME, useConversasNovas } from './conversas-dados';
+import { ConfiguracaoInicial } from './ConfiguracaoInicial';
 import { ModelosEChaves } from './ModelosEChaves';
 import { Antigo } from './PaginaAntiga';
 import { CorrigirResposta, revisar, semDescricao } from './revisao';
@@ -20,6 +21,7 @@ export default function Atendente() {
   const { role, loading } = useAppUser();
   const { ia } = useConversasNovas();
   const [aba, setAba] = useState<Aba>('revisar');
+  const [versao, setVersao] = useState(0);
   if (loading) return <Carregando />;
   if (role !== 'admin') return <Navigate to="/inbox" replace />;
   const ligada = ia ? [ia.active_whatsapp && 'WhatsApp', ia.active_instagram && 'Instagram'].filter(Boolean).join(' e ') : '';
@@ -29,13 +31,14 @@ export default function Atendente() {
         {ia?.test_mode ? <Tag c="vez">Em teste</Tag> : null}
       </Topo>
       <p className="hint">Para quem escreve, ela se apresenta como {BRAND.agent}. Aqui dentro ela aparece como {IA_NOME}, para não se confundir com alguém da equipe.</p>
+      <ConfiguracaoInicial onFeita={() => { setVersao((v) => v + 1); window.dispatchEvent(new Event('ia-mudou')); }} />
       <Abas<Aba>
         abas={[['revisar', 'Revisar respostas'], ['instrucoes', 'Instruções'], ['materiais', 'Materiais'], ['atendimento', 'Atendimento'], ['modelos', 'Modelos e chaves']]}
         atual={aba} onTroca={setAba}
       />
       {aba === 'revisar' ? <Revisar /> : null}
       {PARTES.includes(aba) ? (
-        <Antigo><AIAgentSettings parte={aba as ParteDoAgente} onTestModeChange={() => window.dispatchEvent(new Event('ia-mudou'))} /></Antigo>
+        <Antigo><AIAgentSettings key={versao} parte={aba as ParteDoAgente} onTestModeChange={() => window.dispatchEvent(new Event('ia-mudou'))} /></Antigo>
       ) : null}
       {aba === 'atendimento' ? <Antigo><BusinessHoursSettings /></Antigo> : null}
       {aba === 'modelos' ? <ModelosEChaves /> : null}

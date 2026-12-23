@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-hub",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Self-hosted WhatsApp automation: AI-assisted Meta-approved templates, tier-aware mass campaigns, real-time inbox with AI/human handoff, RAG knowledge base.",
   "license": "MIT",
   "private": true,

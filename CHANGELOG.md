@@ -2,6 +2,12 @@
 
 Mudanças relevantes deste projeto ficam registradas aqui.
 
+## [2.2.0] · 2026-12-23
+
+Atualizar o banco (`npm run db:push`) antes de publicar as telas.
+
+- Configuração inicial na tela da IA, em "Comece por aqui". Substitui o arquivo `configuracao_inicial.sql`, que era preenchido à mão e colado no Supabase.
+
 ## [2.1.0] · 2026-12-23
 
 Atualizar o banco (`npm run db:push`) antes das funções (`npm run functions:deploy`).
