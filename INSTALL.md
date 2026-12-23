@@ -6,7 +6,7 @@ A plataforma roda nas suas contas: as telas no Cloudflare, e o banco e as funç�
 
 Crie as três contas, de preferência com o mesmo e-mail:
 
-- **GitHub**, onde fica a sua cópia do código. Aceite o convite para o repositório da plataforma, que chega por e-mail.
+- **GitHub**, onde fica a sua cópia do código. Se o repositório da plataforma for privado, aceite antes o convite que chega por e-mail.
 - **Cloudflare**, onde a plataforma fica no ar.
 - **Supabase**, onde ficam o banco e as funções.
 
