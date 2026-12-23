@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plataforma-comercial",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Dá node:crypto, Buffer e process.env às rotas de api/.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Qualquer endereço de tela (/auth/login, /invite, /inbox) abre o index.html.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/_instalacao/*"]
+  },
+  // Onde o /setup guarda as chaves do projeto. Não apague nem renomeie: sem ele,
+  // a plataforma volta para a tela de instalação.
+  "durable_objects": {
+    "bindings": [{ "name": "INSTALACAO", "class_name": "Instalacao" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Instalacao"] }],
+  "observability": { "enabled": true }
+}

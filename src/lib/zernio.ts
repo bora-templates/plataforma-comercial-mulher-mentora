@@ -1,0 +1,251 @@
+// Cliente HTTP do Zernio para o lado Node (rotas de api/), usado no setup
+// para resolver a conta WhatsApp conectada e registrar o webhook. A
+// ZERNIO_API_KEY nunca trafega pelo browser: o valor chega uma vez via HTTPS,
+// fica cifrado em public.app_settings e todas as chamadas ao Zernio saem daqui.
+//
+// As Edge Functions de runtime (Module 2) terao seu proprio client Deno; este
+// arquivo cobre apenas o fluxo de setup/configuracao.
+//
+// Os formatos de resposta do Zernio sao tolerados de forma defensiva (array ou
+// { data: [...] }, camelCase ou snake_case) porque ainda nao foram validados
+// contra um payload real — ver "PONTOS A CONFIRMAR" #2 da refatoracao.
+
+// Base da API Zernio. Definida localmente (sem importar setup.config) para que
+// o bundle Node das API Routes não puxe esse módulo — um import extensionless
+// na cadeia quebrava a resolução na publicação.
+const ZERNIO_API_BASE_URL = process.env.ZERNIO_API_BASE_URL || 'https://zernio.com/api/v1';
+
+export const ZERNIO_WEBHOOK_EVENTS = [
+  'message.received',
+  'message.sent',
+  'message.delivered',
+  'message.read',
+  'message.failed',
+  'whatsapp.template.status_updated',
+  'whatsapp.number.activated',
+  'whatsapp.number.declined',
+  'whatsapp.number.action_required',
+  'whatsapp.number.verification_required',
+  'whatsapp.number.suspended',
+  'whatsapp.number.reactivated',
+  'whatsapp.number.released',
+  'account.disconnected',
+  'whatsapp.contact.identity_changed',
+] as const;
+
+export class ZernioError extends Error {
+  status: number;
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'ZernioError';
+    this.status = status;
+  }
+}
+
+type Json = Record<string, unknown>;
+
+function pickString(obj: Json, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = obj[key];
+    if (typeof value === 'string' && value.trim() !== '') return value;
+  }
+  return null;
+}
+
+function asList(body: unknown): Json[] {
+  if (Array.isArray(body)) return body as Json[];
+  if (body && typeof body === 'object') {
+    for (const key of ['data', 'accounts', 'profiles', 'items', 'results']) {
+      const value = (body as Json)[key];
+      if (Array.isArray(value)) return value as Json[];
+    }
+  }
+  return [];
+}
+
+async function zfetch(
+  apiKey: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(`${ZERNIO_API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    throw new ZernioError(
+      `Falha de rede ao falar com o Zernio: ${err instanceof Error ? err.message : 'erro'}`,
+    );
+  }
+
+  const text = await res.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+
+  if (!res.ok) {
+    const fromBody =
+      body && typeof body === 'object'
+        ? pickString(body as Json, ['error', 'message'])
+        : typeof body === 'string'
+          ? body
+          : null;
+    throw new ZernioError(
+      fromBody ?? `Zernio respondeu ${res.status} ${res.statusText}`,
+      res.status === 401 || res.status === 403 ? 401 : 502,
+    );
+  }
+  return body;
+}
+
+export interface ZernioAccount {
+  id: string;
+  platform: string;
+  name: string;
+  profileId: string | null;
+  // Nome de usuário da conta (Instagram), quando a Zernio informa.
+  username?: string | null;
+  // Número de teste compartilhado da Zernio. Não é da organização.
+  sandbox?: boolean;
+}
+
+// GET /accounts → todas as contas conectadas na Zernio (WhatsApp, Instagram e
+// as outras plataformas), cada uma com o seu id e a sua plataforma.
+//
+// Sem número nem Instagram conectado, entra o Sandbox: o número de teste que a
+// Zernio empresta, para a IA ser testada no WhatsApp antes do número oficial. O
+// perfil dele não é da organização, por isso não é aproveitado.
+export async function listZernioAccounts(apiKey: string): Promise<ZernioAccount[]> {
+  const own = parseAccounts(await zfetch(apiKey, '/accounts'));
+  if (own.some((account) => ['whatsapp', 'instagram'].includes(account.platform))) return own;
+  const all = parseAccounts(await zfetch(apiKey, '/accounts?includeSandbox=true'));
+  const sandbox = all
+    .filter((account) => account.platform === 'whatsapp')
+    .map((account) => ({ ...account, name: 'Número de teste da Zernio', profileId: null, sandbox: true }));
+  return [...own, ...sandbox];
+}
+
+function parseAccounts(body: unknown): ZernioAccount[] {
+  return asList(body)
+    .map((raw) => {
+      // Em GET /accounts o profileId vem como objeto { _id, name, slug }.
+      // Toleramos também string (caso a API mude) ou camelCase alternativo.
+      const profileRaw = raw.profileId ?? raw.profile;
+      const profileId =
+        typeof profileRaw === 'string' && profileRaw.trim()
+          ? profileRaw
+          : profileRaw && typeof profileRaw === 'object'
+            ? pickString(profileRaw as Json, ['_id', 'id'])
+            : null;
+      const platform = (pickString(raw, ['platform', 'channel']) ?? '').toLowerCase();
+      return {
+        id: pickString(raw, ['_id', 'id']) ?? '',
+        platform,
+        name:
+          pickString(raw, ['displayName', 'username', 'name', 'label']) ??
+          (platform === 'instagram' ? 'Conta Instagram' : 'Conta WhatsApp'),
+        profileId,
+        username: pickString(raw, ['username', 'handle']),
+      };
+    })
+    .filter((account) => account.id);
+}
+
+// Só as contas WhatsApp (platform: 'whatsapp').
+export async function listWhatsappAccounts(apiKey: string): Promise<ZernioAccount[]> {
+  return (await listZernioAccounts(apiKey)).filter((account) => account.platform === 'whatsapp');
+}
+
+export interface ZernioProfileRef {
+  id: string;
+  // true só quando o perfil vem da própria conta (account.profileId) ou de um
+  // perfil cujo accountIds contém a conta. O primeiro perfil da lista, usado
+  // como último recurso, NÃO é confirmado: com uma chave usada por vários
+  // clientes, ele pode ser de outro cliente.
+  confirmed: boolean;
+}
+
+// GET /profiles → resolve o profileId que agrupa a conta (obrigatorio nos
+// broadcasts). Se a propria conta ja carrega o profileId, usa esse.
+export async function resolveProfileId(
+  apiKey: string,
+  account: ZernioAccount,
+): Promise<ZernioProfileRef | null> {
+  if (account.profileId) return { id: account.profileId, confirmed: true };
+  const body = await zfetch(apiKey, '/profiles');
+  const profiles = asList(body);
+  const match = profiles.find((profile) => {
+    const ids = profile.accountIds ?? profile.accounts;
+    return Array.isArray(ids) && ids.map(String).includes(account.id);
+  });
+  const chosen = match ?? profiles[0];
+  const id = chosen ? pickString(chosen, ['_id', 'id']) : null;
+  return id ? { id, confirmed: Boolean(match) } : null;
+}
+
+export interface ZernioNumberInfo {
+  messaging_limit_tier: string | null;
+  quality_rating: string | null;
+  health_status: string | null;
+  display_phone_number: string | null;
+  verified_name: string | null;
+}
+
+// GET /whatsapp/number-info?accountId= → status do numero conectado. A resposta
+// real vem aninhada: { phone: { display_phone_number, verified_name,
+// quality_rating, messaging_limit_tier, status, health_status }, waba: {...} }.
+export async function getNumberInfo(
+  apiKey: string,
+  accountId: string,
+): Promise<ZernioNumberInfo> {
+  const body = await zfetch(
+    apiKey,
+    `/whatsapp/number-info?accountId=${encodeURIComponent(accountId)}`,
+  );
+  const root = (body ?? {}) as Json;
+  const phone = (root.phone && typeof root.phone === 'object' ? root.phone : root) as Json;
+  // health_status é objeto na API; usamos o `status` do número (ex.: CONNECTED)
+  // como rótulo simples de saúde para o widget.
+  return {
+    messaging_limit_tier: pickString(phone, ['messaging_limit_tier', 'messagingLimitTier']),
+    quality_rating: pickString(phone, ['quality_rating', 'qualityRating']),
+    health_status: pickString(phone, ['status', 'connection_status']),
+    display_phone_number: pickString(phone, ['display_phone_number', 'displayPhoneNumber']),
+    verified_name: pickString(phone, ['verified_name', 'verifiedName', 'name']),
+  };
+}
+
+// Registra o webhook do Zernio. É por usuário, e não por conta: name, url e events
+// são obrigatórios, e secret habilita o HMAC. POST sempre cria outro, então o que já
+// aponta para o nosso endereço é atualizado (PUT). A chave que não pode listar cria.
+export async function registerWebhook(
+  apiKey: string,
+  opts: { url: string; secret: string; events?: readonly string[] },
+): Promise<void> {
+  const body = {
+    name: 'Plataforma Comercial',
+    url: opts.url,
+    secret: opts.secret,
+    events: opts.events ?? ZERNIO_WEBHOOK_EVENTS,
+    isActive: true,
+  };
+  const listed = await zfetch(apiKey, '/webhooks/settings').catch(() => null);
+  const webhooks = (listed as { webhooks?: unknown } | null)?.webhooks;
+  const ours = Array.isArray(webhooks) ? (webhooks as Json[]).find((w) => pickString(w, ['url'])?.trim() === opts.url) : undefined;
+  const webhookId = ours ? pickString(ours, ['_id', 'id']) : null;
+  await zfetch(apiKey, '/webhooks/settings', {
+    method: webhookId ? 'PUT' : 'POST',
+    body: JSON.stringify(webhookId ? { webhookId, ...body } : body),
+  });
+}

@@ -1,0 +1,33 @@
+/* Telas de fora da plataforma: instalação, entrada e convite. Usam as peças do
+   novo.css (.f, .in, .btn, .hint); aqui fica só a moldura. */
+@scope (.nv) {
+.fora{grid-row:1/-1;overflow:auto;display:grid;place-items:center;padding:32px 16px}
+.fora .cx{width:100%;max-width:440px;display:grid;gap:20px}
+.fora .cx.largo{max-width:560px}
+.fora .mc{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600}
+.fora .mc small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.fora main{display:grid;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px}
+.fora h1{font-size:20px;line-height:1.3}
+.fora header p{color:var(--mut);margin-top:4px}
+.fora form{display:grid;gap:16px}
+/* Igual ao label.f, para campo que tem botão ou link junto do rótulo. */
+.fora div.f{display:grid;gap:5px;align-content:start;font-weight:500}
+.fora .in{min-height:42px}
+.fora .btn{min-height:42px}
+.fora .btn.p,.fora .btn.todo{width:100%}
+.fora .rp{text-align:center;color:var(--mut)}
+.fora .ln{color:var(--bt);font-weight:500;text-decoration:underline;display:inline-flex;align-items:center;gap:5px}
+.fora .ln svg{width:15px;height:15px}
+.fora .cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fora .se{position:relative}.fora .se .in{padding-right:48px}
+.fora .se button{position:absolute;right:0;top:0;width:44px;height:42px;display:grid;place-items:center;color:var(--mut)}
+.fora .ruim{color:var(--re);font-size:13px}.fora .bom{color:var(--gr);font-size:13px}
+.fora .parou{background:var(--reb);color:var(--re);border-radius:8px;padding:11px 13px;overflow-wrap:anywhere}
+.fora .prog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.fora .prog i{display:block;height:100%;background:var(--fill);transition:width .5s}
+.fora ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fora li{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.fora li small{display:block;color:var(--mut);font-size:13px}.fora li.dep{color:var(--mut)}
+.fora li>i{width:18px;height:18px;display:grid;place-items:center;flex:none;margin-top:1px}.fora li>i.ok{color:var(--gr)}.fora li>i.no{color:var(--re)}.fora li>i.ag{color:var(--bt)}
+.fora li>i.es::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--line)}
+@media (max-width:600px){.fora{place-items:start center;padding:20px 16px}.fora main{padding:20px}}
+}
